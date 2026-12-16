@@ -10,6 +10,48 @@ import HeroPortrait from "./HeroPortrait";
 export default function Hero() {
   const heroRef = useRef(null);
   const [isAlternatePinned, setIsAlternatePinned] = useState(false);
+  const [isExperienceLocked, setIsExperienceLocked] = useState(false);
+
+  useEffect(() => {
+    if (!isExperienceLocked) {
+      return undefined;
+    }
+
+    const scrollY = window.scrollY;
+    const bodyStyles = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+    };
+    const rootOverflow = document.documentElement.style.overflow;
+
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+
+    return () => {
+      document.documentElement.style.overflow = rootOverflow;
+      Object.assign(document.body.style, bodyStyles);
+      window.scrollTo(0, scrollY);
+    };
+  }, [isExperienceLocked]);
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 700px)");
+    const unlockOutsideMobile = (event) => {
+      if (!event.matches) {
+        setIsExperienceLocked(false);
+      }
+    };
+
+    mobileQuery.addEventListener("change", unlockOutsideMobile);
+    return () => mobileQuery.removeEventListener("change", unlockOutsideMobile);
+  }, []);
 
   useEffect(() => {
     const context = gsap.context(() => {
@@ -24,6 +66,16 @@ export default function Hero() {
             ".hero-portrait-image",
             { autoAlpha: 0, scale: 0.97, duration: 1.1 },
             "-=0.35",
+          )
+          .from(
+            ".hero-portrait-identity",
+            { autoAlpha: 0, y: 12, duration: 0.6 },
+            "-=0.65",
+          )
+          .from(
+            ".hero-portrait-role",
+            { autoAlpha: 0, y: 12, duration: 0.6 },
+            "-=0.5",
           )
           .from(
             ".hero-intro > *",
@@ -47,7 +99,14 @@ export default function Hero() {
     <main className="hero" ref={heroRef}>
       <HeroBackground />
       <HeroHeader />
-      <HeroPortrait isAlternatePinned={isAlternatePinned} />
+      <HeroPortrait
+        isAlternatePinned={isAlternatePinned}
+        isExperienceLocked={isExperienceLocked}
+      />
+      <div className="hero-portrait-identity">
+        <h1>ABIOLA EMMANUEL</h1>
+        <p className="hero-portrait-role">SOFTWARE DEVELOPER</p>
+      </div>
 
       {/* <section className="hero-intro" aria-labelledby="hero-title">
         <p className="hero-eyebrow">
@@ -73,8 +132,55 @@ export default function Hero() {
         isAlternatePinned={isAlternatePinned}
         onPortraitToggle={() => setIsAlternatePinned((isPinned) => !isPinned)}
       />
+      <button
+        className="hero-experience-toggle"
+        type="button"
+        aria-pressed={isExperienceLocked}
+        aria-label={
+          isExperienceLocked
+            ? "Exit portrait experience and restore scrolling"
+            : "Enter portrait experience and lock scrolling"
+        }
+        onClick={() => setIsExperienceLocked((isLocked) => !isLocked)}
+      >
+        <span>
+          {isExperienceLocked ? "EXIT MODE" : "TAP TO LOCK"}
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect
+            x="5"
+            y="10"
+            width="14"
+            height="10"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          />
+          {isExperienceLocked ? (
+            <path
+              d="M8 10V7a4 4 0 0 1 7.5-2"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          ) : (
+            <path
+              d="M8 10V7a4 4 0 0 1 8 0v3"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          )}
+          <path
+            d="M12 14v2"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
       <p className="hero-index" aria-hidden="true">
-        PORTFOLIO <span>—</span> 2026
+        I LOVE PROGRAMMING
       </p>
     </main>
   );

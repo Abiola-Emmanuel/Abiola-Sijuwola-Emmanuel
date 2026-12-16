@@ -9,6 +9,7 @@ export default function HeroPortrait({
   alternateSrc = "/images/portrait-alternate.png",
   alt = "Portrait of Abiola Emmanuel",
   isAlternatePinned,
+  isExperienceLocked,
 }) {
   const primaryImageRef = useRef(null);
 
@@ -30,6 +31,7 @@ export default function HeroPortrait({
           primaryImageRef={primaryImageRef}
           alternateSrc={alternateSrc}
           isAlternatePinned={isAlternatePinned}
+          isExperienceLocked={isExperienceLocked}
           className="hero-portrait-reveal"
         />
       </div>

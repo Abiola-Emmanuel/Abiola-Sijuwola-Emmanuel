@@ -6,36 +6,41 @@ import { useEffect, useRef } from "react";
 // Tuning knobs. Change these to adjust the feel of the reveal.
 // ---------------------------------------------------------------------------
 const SHARD = {
-  radius: 0.28, // shard size as a share of the portrait width (large screens)
-  radiusSmall: 0.22, // same, on screens under 700px wide
-  speedGrow: 0.00022, // extra size per px/s of cursor speed
-  maxGrow: 0.28, // cap on that extra size
-  followMs: 60, // how closely the shard chases the cursor (lower = tighter)
-  fadeMs: 260, // how long the trail lingers (time constant)
-  morphMs: 520, // how often the shard changes shape while the cursor moves
-  shapes: 6, // how many different organic blobs to cycle through
-  points: 10, // control points per shape
-  stretch: 0.00035, // elongation per px/s of movement
-  maxStretch: 0.22, // cap on that elongation
-  angleFollowMs: 260, // how quickly the shard turns toward its heading
+  radius: 0.28,
+  radiusSmall: 0.22,
+  speedGrow: 0.00022,
+  maxGrow: 0.28,
+  followMs: 60,
+  fadeMs: 260,
+  morphMs: 520,
+  shapes: 6,
+  points: 10,
+  stretch: 0.00035,
+  maxStretch: 0.22,
+  angleFollowMs: 260,
 };
 
 const IDLE = {
-  delayMs: 1500, // wait this long after real pointer activity before resuming
-  blendInMs: 900, // glide/fade the idle reveal in over this long
-  xAmplitude: 0.27, // horizontal travel as a share of the portrait width
-  yAmplitude: 0.22, // vertical travel as a share of the portrait height
-  xPeriod: 5200, // larger values create slower movement
-  yPeriod: 6900,
-  followMs: 170, // idle shard floats rather than snaps
-  opacity: 0.72, // keep the autonomous reveal quieter than direct interaction
-  radiusScale: 0.82, // slightly smaller shard while idle
-  morphMs: 2400, // how often the idle shard changes shape
-  morphDurationMs: 1600, // how long that shape change takes
-  spin: 0.00016, // slow rotation while idle (radians per ms)
+  delayMs: 20,
+  blendInMs: 380,
+  shards: 4,
+  frameIntervalMs: 1000 / 30,
+  // Main shard sweeps clearly left-right across the portrait so the hover
+  // trail + grow effect is demonstrated on its own. Big horizontal amplitude,
+  // fast period, small vertical drift.
+  xAmplitude: 0.44, // nearly edge to edge
+  yAmplitude: 0.08, // minimal vertical drift
+  xPeriod: 2100, // ~2.1s per full left-right cycle
+  yPeriod: 5400, // slow vertical breathing so it is not mechanical
+  followMs: 95, // tighter than before so the shard actually tracks the sweep
+  opacity: 0.88,
+  radiusScale: 0.92,
+  morphMs: 1400,
+  morphDurationMs: 900,
+  spin: 200,
+  stretchScale: 0.6, // idle shard stretches at 60% of the hover stretch
 };
 
-// Small seeded random generator so the shapes are the same on every load.
 function mulberry32(seed) {
   let a = seed;
   return () => {
@@ -47,9 +52,6 @@ function mulberry32(seed) {
   };
 }
 
-// Smooth, liquid, splatter-like blobs. All shapes share the same lobe count
-// and amplitude so morphing between them reads as a gentle reorientation
-// rather than a pulsing size change.
 function createShapes() {
   const random = mulberry32(11);
   return Array.from({ length: SHARD.shapes }, () => {
@@ -72,10 +74,6 @@ function createShapes() {
   });
 }
 
-// Traces a smooth closed curve through the control points using a
-// Catmull-Rom spline converted to cubic Beziers. No straight edges, no
-// visible corners — which is what makes the shape read as a liquid blob
-// rather than a jagged star.
 function traceSmoothClosedPath(ctx, points) {
   const n = points.length;
   if (n < 3) return;
@@ -261,6 +259,7 @@ export default function InteractivePortrait({
   primaryImageRef,
   className,
   isAlternatePinned = false,
+  isExperienceLocked = false,
 }) {
   const canvasRef = useRef(null);
   const isAlternatePinnedRef = useRef(isAlternatePinned);
@@ -306,6 +305,7 @@ export default function InteractivePortrait({
     let current = null;
     let speed = 0;
     let lastFrameTime = 0;
+    let lastIdleFrameTime = 0;
     let lastStampTime = 0;
     let lastMorphTime = 0;
     let lastUserActivity = performance.now();
@@ -316,29 +316,23 @@ export default function InteractivePortrait({
     let boxWidth = 0;
     let boxHeight = 0;
 
-    // Shape morph state.
     let shapeA = shapes[0];
     let shapeB = shapes[0];
     let shapeMorphStart = -Infinity;
     let shapeMorphDuration = SHARD.morphMs;
     let shapeIndex = 0;
 
-    // Orientation state. Direction is low-pass filtered before it drives
-    // rotation so noisy cursor motion cannot swing the blob back and forth.
     let angle = 0;
     let targetAngle = 0;
     let dirX = 0;
     let dirY = 0;
 
-    // Idle state.
     let idleStartTime = 0;
     let idleOrigin = null;
     let wasIdle = false;
 
     const wrapAngle = (value) => Math.atan2(Math.sin(value), Math.cos(value));
 
-    // The shape currently being drawn, interpolated between shapeA and
-    // shapeB so morphs are continuous rather than snapping.
     const getMorphedShape = (timestamp) => {
       const raw = (timestamp - shapeMorphStart) / shapeMorphDuration;
       if (!Number.isFinite(raw) || raw <= 0) return shapeA;
@@ -382,17 +376,21 @@ export default function InteractivePortrait({
       scheduleFrame();
     };
 
-    const getIdlePosition = (timestamp) => {
+    // Idle position. index 0 is the main shard and does the clear left-right
+    // sweep. Indices 1..N-1 are ambient floaters phased around the loop.
+    const getIdlePosition = (timestamp, index = 0) => {
+      const phase = index * ((Math.PI * 2) / IDLE.shards);
       const x =
         boxWidth *
         (0.5 +
-          IDLE.xAmplitude * Math.sin(timestamp / IDLE.xPeriod) +
-          0.045 * Math.sin(timestamp / 11300 + 2.3));
+          IDLE.xAmplitude * Math.sin(timestamp / IDLE.xPeriod + phase) +
+          0.03 * Math.sin(timestamp / 11300 + 2.3 + phase));
       const y =
         boxHeight *
         (0.5 +
-          IDLE.yAmplitude * Math.sin(timestamp / IDLE.yPeriod + 1.15) +
-          0.04 * Math.sin(timestamp / 8700 + 0.6));
+          IDLE.yAmplitude *
+          Math.sin(timestamp / IDLE.yPeriod + 1.15 - phase) +
+          0.02 * Math.sin(timestamp / 8700 + 0.6 + phase));
       return { x, y };
     };
 
@@ -408,19 +406,22 @@ export default function InteractivePortrait({
         return;
       }
 
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelRatio = Math.min(
+        window.devicePixelRatio || 1,
+        width < 700 ? 1.5 : 2,
+      );
       const pixelWidth = Math.round(width * pixelRatio);
       const pixelHeight = Math.round(height * pixelRatio);
       const style = window.getComputedStyle(primaryImage);
       const nextFit = alternateImage.naturalWidth
         ? calculateImageFit(
-            alternateImage.naturalWidth,
-            alternateImage.naturalHeight,
-            width,
-            height,
-            style.objectFit,
-            style.objectPosition,
-          )
+          alternateImage.naturalWidth,
+          alternateImage.naturalHeight,
+          width,
+          height,
+          style.objectFit,
+          style.objectPosition,
+        )
         : null;
       const canvasSizeChanged =
         canvas.width !== pixelWidth || canvas.height !== pixelHeight;
@@ -470,8 +471,14 @@ export default function InteractivePortrait({
       scheduleFrame();
     };
 
-    // Draws one smooth organic blob into the mask at the current position.
-    const stampShard = (timestamp, alpha, radiusScale, stretch) => {
+    const stampShard = (
+      timestamp,
+      alpha,
+      radiusScale,
+      stretch,
+      position = current,
+      angleOffset = 0,
+    ) => {
       const share = boxWidth < 700 ? SHARD.radiusSmall : SHARD.radius;
       const grow = Math.min(speed * SHARD.speedGrow, SHARD.maxGrow);
       const radius = boxWidth * share * (1 + grow) * radiusScale;
@@ -479,8 +486,8 @@ export default function InteractivePortrait({
 
       maskContext.save();
       maskContext.globalAlpha = alpha;
-      maskContext.translate(current.x, current.y);
-      maskContext.rotate(angle);
+      maskContext.translate(position.x, position.y);
+      maskContext.rotate(angle + angleOffset);
       maskContext.scale(
         radius * (1 + stretch),
         radius * (1 - stretch * 0.45),
@@ -551,7 +558,7 @@ export default function InteractivePortrait({
       }
 
       if (idleActive) {
-        const path = getIdlePosition(timestamp);
+        const path = getIdlePosition(timestamp, 0);
         target = idleOrigin
           ? {
             x: idleOrigin.x + (path.x - idleOrigin.x) * idleMix,
@@ -565,7 +572,6 @@ export default function InteractivePortrait({
         : 16;
       lastFrameTime = timestamp;
 
-      // 1. Follow the target and measure motion.
       let moveX = 0;
       let moveY = 0;
       if (target) {
@@ -582,11 +588,8 @@ export default function InteractivePortrait({
         moveX = current.x - previousX;
         moveY = current.y - previousY;
         const instantSpeed = (Math.hypot(moveX, moveY) / elapsed) * 1000;
-        // Heavier smoothing so the size-grow term does not pulse.
         speed += (instantSpeed - speed) * 0.08;
 
-        // Low-pass filter the movement direction. A single noisy frame can no
-        // longer flip the heading and swing the blob.
         if (Math.hypot(moveX, moveY) > 0.02) {
           dirX += (moveX - dirX) * 0.06;
           dirY += (moveY - dirY) * 0.06;
@@ -596,7 +599,6 @@ export default function InteractivePortrait({
         }
       }
 
-      // 2. Fade the trail.
       const fadeStep = 1 - Math.exp(-elapsed / SHARD.fadeMs);
       if (reducedMotion) {
         maskContext.clearRect(0, 0, boxWidth, boxHeight);
@@ -607,7 +609,6 @@ export default function InteractivePortrait({
         maskContext.globalCompositeOperation = "source-over";
       }
 
-      // 3. Shape morphing: continuous, slower, and only while active.
       if (current && !reducedMotion) {
         const morphInterval = idleActive ? IDLE.morphMs : SHARD.morphMs;
         const ready = timestamp - lastMorphTime > morphInterval;
@@ -624,7 +625,6 @@ export default function InteractivePortrait({
         }
       }
 
-      // 4. Orientation.
       if (current && !reducedMotion) {
         if (idleActive) {
           angle += elapsed * IDLE.spin;
@@ -634,25 +634,45 @@ export default function InteractivePortrait({
         }
       }
 
-      // 5. Stamp while interacting or idle.
       if (current && (interactive || idleActive)) {
         const alpha = idleActive ? IDLE.opacity * idleMix * fadeStep : 1;
-        if (alpha > 0.001) {
-          const stretch =
-            reducedMotion || idleActive
-              ? 0
-              : Math.min(speed * SHARD.stretch, SHARD.maxStretch);
+        const idleFrameReady =
+          !idleActive ||
+          timestamp - lastIdleFrameTime >= IDLE.frameIntervalMs;
+        if (alpha > 0.001 && idleFrameReady) {
+          const stretch = reducedMotion
+            ? 0
+            : Math.min(speed * SHARD.stretch, SHARD.maxStretch) *
+            (idleActive ? IDLE.stretchScale : 1);
           stampShard(
             timestamp,
             alpha,
             idleActive ? IDLE.radiusScale : 1,
             stretch,
           );
+          if (idleActive) {
+            for (let index = 1; index < IDLE.shards; index += 1) {
+              stampShard(
+                timestamp,
+                alpha * 0.82,
+                IDLE.radiusScale * 0.9,
+                0,
+                getIdlePosition(timestamp, index),
+                index * 0.7,
+              );
+            }
+            lastIdleFrameTime = timestamp;
+          }
           lastStampTime = timestamp;
         }
       }
 
-      drawRevealedImage();
+      if (
+        !idleActive ||
+        timestamp - lastIdleFrameTime < IDLE.frameIntervalMs * 1.5
+      ) {
+        drawRevealedImage();
+      }
 
       const stillFading =
         !reducedMotion && timestamp - lastStampTime < SHARD.fadeMs * 4.5;
@@ -840,7 +860,7 @@ export default function InteractivePortrait({
     <canvas
       ref={canvasRef}
       className={className}
-      style={{ touchAction: "pan-y" }}
+      style={{ touchAction: isExperienceLocked ? "none" : "pan-y" }}
       aria-hidden="true"
     />
   );
