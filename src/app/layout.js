@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "../styles/hero.css";
+import "../styles/typography-window.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

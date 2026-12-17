@@ -1,0 +1,369 @@
+.typography-window {
+  --window-gutter: clamp(24px, 5.1vw, 82px);
+  position: relative;
+  isolation: isolate;
+  min-height: max(760px, 100svh);
+  overflow: hidden;
+  border-top: 1px solid rgb(34 35 31 / 8%);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.typography-window-grid {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0.11;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(34 35 31 / 22%) 50%, transparent calc(50% + 0.5px)),
+    repeating-radial-gradient(ellipse at 85% 12%,
+      transparent 0,
+      transparent 34px,
+      rgb(119 122 118 / 40%) 35px,
+      transparent 36px);
+  pointer-events: none;
+}
+
+.typography-window-composition {
+  position: relative;
+  width: 100%;
+  height: clamp(390px, 58svh, 620px);
+  padding: clamp(54px, 8vh, 86px) var(--window-gutter) 0;
+}
+
+.typography-window-index {
+  position: absolute;
+  top: clamp(38px, 5vh, 58px);
+  right: var(--window-gutter);
+  margin: 0;
+  color: var(--color-muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.typography-window-index span {
+  color: var(--color-primary);
+}
+
+.typography-window-title {
+  position: absolute;
+  inset: clamp(86px, 12vh, 126px) var(--window-gutter) auto;
+  height: clamp(280px, 43svh, 470px);
+  margin: 0;
+  font-size: clamp(112px, 16.5vw, 256px);
+  font-weight: 850;
+  letter-spacing: -0.095em;
+  line-height: 0.78;
+}
+
+.typography-window-foreground {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+.typography-window-reveal {
+  position: absolute;
+  z-index: 3;
+  right: clamp(18px, 4.5vw, 72px);
+  bottom: -22%;
+  width: clamp(390px, 48vw, 720px);
+  height: clamp(170px, 19vw, 260px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px clamp(18px, 2.5vw, 38px);
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-size: clamp(48px, 5.8vw, 86px);
+  letter-spacing: -0.075em;
+  line-height: 0.82;
+  white-space: nowrap;
+}
+
+.typography-window-reveal span {
+  display: block;
+}
+
+.typography-window-reveal span:first-child {
+  margin-left: 0.04em;
+}
+
+.typography-window-reveal span:last-child {
+  margin-left: 0.12em;
+  color: var(--color-white);
+  font-size: 0.82em;
+  letter-spacing: -0.065em;
+}
+
+.typography-window-support {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(420px, 1.35fr) 158px;
+  align-items: end;
+  gap: clamp(28px, 5vw, 80px);
+  min-height: clamp(220px, 35svh, 350px);
+  padding: 34px var(--window-gutter) clamp(48px, 7vh, 76px);
+}
+
+.typography-window-message {
+  align-self: start;
+  max-width: 340px;
+}
+
+.typography-window-kicker {
+  margin: 0 0 16px;
+  font-size: clamp(24px, 2.5vw, 40px);
+  font-weight: 850;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+.typography-window-description {
+  max-width: 310px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.typography-window-principles {
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+.typography-window-principles p {
+  margin: 0 0 12px;
+  font-size: clamp(30px, 3.9vw, 60px);
+  font-weight: 850;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+}
+
+.typography-window-principles ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.typography-window-principles li {
+  color: var(--color-muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.typography-window-principles li:first-child {
+  color: var(--color-primary);
+}
+
+.typography-window-link {
+  display: inline-flex;
+  min-width: 158px;
+  height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 14px;
+  border: 1px solid var(--color-text);
+  color: var(--color-text);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.typography-window-link span:last-child {
+  color: var(--color-primary);
+  font-size: 16px;
+  transition: transform 180ms ease;
+}
+
+.typography-window-link:hover,
+.typography-window-link:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text);
+}
+
+.typography-window-link:hover span:last-child,
+.typography-window-link:focus-visible span:last-child {
+  transform: translate(3px, -3px);
+}
+
+.typography-window-link:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+@media (max-width: 1100px) and (min-width: 701px) {
+  .typography-window-support {
+    grid-template-columns: minmax(220px, 0.8fr) minmax(330px, 1.2fr) 158px;
+    gap: 28px;
+  }
+
+  .typography-window-kicker {
+    font-size: 26px;
+  }
+
+  .typography-window-principles p {
+    font-size: clamp(30px, 4vw, 44px);
+  }
+
+  .typography-window-reveal {
+    width: min(52vw, 560px);
+  }
+}
+
+@media (max-width: 900px) {
+  .typography-window {
+    min-height: 820px;
+  }
+
+  .typography-window-composition {
+    height: 430px;
+  }
+
+  .typography-window-title {
+    top: 102px;
+  }
+
+  .typography-window-reveal {
+    right: 0;
+    bottom: 6%;
+    width: min(52vw, 470px);
+  }
+
+  .typography-window-support {
+    grid-template-columns: 1fr 1.25fr;
+  }
+
+  .typography-window-link {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 700px) {
+  .typography-window {
+    --window-gutter: 22px;
+    min-height: 760px;
+  }
+
+  .typography-window-grid {
+    background:
+      linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(34 35 31 / 18%) 50%, transparent calc(50% + 0.5px)),
+      repeating-radial-gradient(ellipse at 100% 8%,
+        transparent 0,
+        transparent 28px,
+        rgb(119 122 118 / 35%) 29px,
+        transparent 30px);
+  }
+
+  .typography-window-composition {
+    height: 390px;
+    padding-top: 58px;
+  }
+
+  .typography-window-index {
+    top: 34px;
+  }
+
+  .typography-window-title {
+    inset: 78px var(--window-gutter) auto;
+    height: 280px;
+    font-size: clamp(66px, 22vw, 104px);
+    line-height: 0.82;
+  }
+
+  .typography-window-reveal {
+    right: 0;
+    bottom: 34px;
+    width: min(76vw, 330px);
+    height: 138px;
+    padding: 12px 14px;
+    font-size: clamp(34px, 9.8vw, 44px);
+  }
+
+  .typography-window-reveal span:last-child {
+    margin-left: 0.08em;
+    font-size: 0.78em;
+  }
+
+  .typography-window-support {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    min-height: 370px;
+    padding-top: 22px;
+    padding-bottom: 36px;
+  }
+
+  .typography-window-message {
+    max-width: 280px;
+  }
+
+  .typography-window-kicker {
+    margin-bottom: 12px;
+    font-size: 28px;
+  }
+
+  .typography-window-description {
+    max-width: 260px;
+    font-size: 12px;
+  }
+
+  .typography-window-principles {
+    width: 100%;
+  }
+
+  .typography-window-principles p {
+    margin-bottom: 10px;
+    font-size: clamp(34px, 10.5vw, 46px);
+  }
+
+  .typography-window-link {
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 360px) {
+  .typography-window {
+    --window-gutter: 16px;
+  }
+
+  .typography-window-title {
+    font-size: 62px;
+  }
+
+  .typography-window-reveal {
+    width: 78vw;
+    font-size: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .typography-window-link,
+  .typography-window-link span:last-child {
+    transition: none;
+  }
+
+  .typography-window .typography-window-foreground,
+  .typography-window .typography-window-reveal,
+  .typography-window .typography-window-message,
+  .typography-window .typography-window-principles,
+  .typography-window .typography-window-link,
+  .typography-window .typography-window-principles li {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
