@@ -649,6 +649,17 @@
   }
 }
 
+@media (max-width: 480px) {
+  .hero-portrait-identity {
+    top: 25.75svh;
+    ;
+  }
+
+  .hero-portrait-identity h1 {
+    font-size: 40px;
+  }
+}
+
 @media (max-width: 360px) {
   .hero {
     --hero-gutter: 16px;
